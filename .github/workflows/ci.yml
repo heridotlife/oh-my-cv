@@ -127,7 +127,7 @@ jobs:
         # 1-2 with plain & bound in ~4s; every setsid round took 180s+.
         # NO_UPDATE_CHECK skips serve's pre-listen update phone-home.
         run: |
-          npx --yes serve .output/public -l tcp://127.0.0.1:3000 -L > /tmp/serve.log 2>&1 &
+          npx --yes serve site/.output/public -l tcp://127.0.0.1:3000 -L > /tmp/serve.log 2>&1 &
           sleep 5
           echo "--- serve.log ---"; cat /tmp/serve.log || true
           curl -sS -o /dev/null -w "early curl http=%{http_code}\n" --max-time 10 http://127.0.0.1:3000/ || echo "early curl failed (may still be warming)"
