@@ -123,13 +123,17 @@ jobs:
         # Serve the static output directly, matching nitro.json commands.preview.
         # setsid + nohup: GH Actions kills plain `cmd &` children when the step
         # shell exits, leaving wait-on with a dead socket.
+        # NO_UPDATE_CHECK: serve awaits `update-check` BEFORE server.listen
+        # (build/main.js:512 -> :561 "Accepting connections"). On GH runners the
+        # update endpoint stalls instead of failing fast, so serve sits 60-180s
+        # before binding — wait-on times out against a listener that appears
+        # only after the probe gives up.
         run: |
-          # Pre-warm npx cache: cold `npx serve` download in CI took ~66s,
-          # outrunning wait-on's timeout. Warm it first so launch is instant.
-          npx --yes serve --version > /dev/null 2>&1
           setsid nohup npx --yes serve .output/public -l tcp://127.0.0.1:3000 -L > /tmp/serve.log 2>&1 &
           sleep 2
           echo "--- serve.log ---"; cat /tmp/serve.log || true
+        env:
+          NO_UPDATE_CHECK: "1"
 
       - name: Wait for server
         run: |
