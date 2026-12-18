@@ -117,9 +117,11 @@ jobs:
           echo "ChromeDriver path: ${{ steps.chromedriver.outputs.path }}"
 
       - name: Start preview server
-        run: pnpm serve &
-        env:
-          PORT: 3000
+        # `nuxt preview` under nuxt 4.7 resolves deploy target `node-server` for
+        # this ssr:false project and tries `node server/index.mjs`, which
+        # `nuxt generate` never produces (static preset -> .output/public only).
+        # Serve the static output directly, matching nitro.json commands.preview.
+        run: npx --yes serve .output/public -p 3000 -L &
 
       - name: Wait for server
         run: npx wait-on http://localhost:3000 --timeout 60000
