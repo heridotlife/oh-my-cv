@@ -121,10 +121,20 @@ jobs:
         # this ssr:false project and tries `node server/index.mjs`, which
         # `nuxt generate` never produces (static preset -> .output/public only).
         # Serve the static output directly, matching nitro.json commands.preview.
-        run: npx --yes serve .output/public -l tcp://127.0.0.1:3000 -L &
+        # setsid + nohup: GH Actions kills plain `cmd &` children when the step
+        # shell exits, leaving wait-on with a dead socket.
+        run: |
+          setsid nohup npx --yes serve .output/public -l tcp://127.0.0.1:3000 -L > /tmp/serve.log 2>&1 &
+          sleep 2
+          echo "--- serve.log ---"; cat /tmp/serve.log || true
 
       - name: Wait for server
-        run: npx wait-on http://127.0.0.1:3000 --timeout 60000
+        run: |
+          npx wait-on http://127.0.0.1:3000 --timeout 60000 || {
+            echo "--- wait-on failed; serve.log ---"; cat /tmp/serve.log || true
+            echo "--- listener check ---"; (ss -tlnp || netstat -tlnp) 2>/dev/null | grep 3000 || echo "no listener on 3000"
+            exit 1
+          }
 
       - name: Run axe accessibility tests
         run: npx axe http://127.0.0.1:3000 --exit --chromedriver-path "${{ steps.chromedriver.outputs.path }}"
