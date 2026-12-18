@@ -137,6 +137,13 @@ jobs:
 
       - name: Wait for server
         run: |
+          echo "--- probe: curl ---"
+          curl -sS -o /dev/null -w "curl http=%{http_code} time=%{time_total}s\n" --max-time 20 http://127.0.0.1:3000/ || echo "curl failed rc=$?"
+          echo "--- probe: node http ---"
+          node -e "const h=require('http');const r=h.get('http://127.0.0.1:3000/',res=>{console.log('node status='+res.statusCode);res.resume()});r.on('error',e=>console.log('node err='+e.code));r.setTimeout(20000,()=>{console.log('node timeout');r.destroy()})" || true
+          echo "--- probe: raw tcp ---"
+          node -e "const s=require('net').connect(3000,'127.0.0.1',()=>{console.log('tcp connected');s.end()});s.on('error',e=>console.log('tcp err='+e.code));s.setTimeout(10000,()=>{console.log('tcp timeout');s.destroy()})" || true
+          echo "--- serve.log so far ---"; cat /tmp/serve.log || true
           npx wait-on http://127.0.0.1:3000 --timeout 180000 || {
             echo "--- wait-on failed; serve.log ---"; cat /tmp/serve.log || true
             echo "--- listener check ---"; (ss -tlnp || netstat -tlnp) 2>/dev/null | grep 3000 || echo "no listener on 3000"
