@@ -121,13 +121,13 @@ jobs:
         # this ssr:false project and tries `node server/index.mjs`, which
         # `nuxt generate` never produces (static preset -> .output/public only).
         # Serve the static output directly, matching nitro.json commands.preview.
-        run: npx --yes serve .output/public -p 3000 -L &
+        run: npx --yes serve .output/public -l tcp://127.0.0.1:3000 -L &
 
       - name: Wait for server
-        run: npx wait-on http://localhost:3000 --timeout 60000
+        run: npx wait-on http://127.0.0.1:3000 --timeout 60000
 
       - name: Run axe accessibility tests
-        run: npx axe http://localhost:3000 --exit --chromedriver-path "${{ steps.chromedriver.outputs.path }}"
+        run: npx axe http://127.0.0.1:3000 --exit --chromedriver-path "${{ steps.chromedriver.outputs.path }}"
 
       - name: WCAG Compliance Summary
         if: success()
