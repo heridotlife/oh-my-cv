@@ -124,13 +124,16 @@ jobs:
         # setsid + nohup: GH Actions kills plain `cmd &` children when the step
         # shell exits, leaving wait-on with a dead socket.
         run: |
+          # Pre-warm npx cache: cold `npx serve` download in CI took ~66s,
+          # outrunning wait-on's timeout. Warm it first so launch is instant.
+          npx --yes serve --version > /dev/null 2>&1
           setsid nohup npx --yes serve .output/public -l tcp://127.0.0.1:3000 -L > /tmp/serve.log 2>&1 &
           sleep 2
           echo "--- serve.log ---"; cat /tmp/serve.log || true
 
       - name: Wait for server
         run: |
-          npx wait-on http://127.0.0.1:3000 --timeout 60000 || {
+          npx wait-on http://127.0.0.1:3000 --timeout 180000 || {
             echo "--- wait-on failed; serve.log ---"; cat /tmp/serve.log || true
             echo "--- listener check ---"; (ss -tlnp || netstat -tlnp) 2>/dev/null | grep 3000 || echo "no listener on 3000"
             exit 1
