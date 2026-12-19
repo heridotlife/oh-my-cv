@@ -34,7 +34,7 @@
     "build:pkg": "pnpm run build-fast:pkg --dts"
   },
   "dependencies": {
-    "js-yaml": "^5.4.1"
+    "js-yaml": "^5.6.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11"
