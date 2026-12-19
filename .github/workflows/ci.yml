@@ -117,15 +117,33 @@ jobs:
           echo "ChromeDriver path: ${{ steps.chromedriver.outputs.path }}"
 
       - name: Start preview server
-        run: pnpm serve &
+        # `nuxt preview` under nuxt 4.7 resolves deploy target `node-server` for
+        # this ssr:false project and tries `node server/index.mjs`, which
+        # `nuxt generate` never produces (static preset -> .output/public only).
+        # Serve the static output directly, matching nitro.json commands.preview.
+        #
+        # Plain `&` only. Do NOT setsid/nohup — on GH runners a detached npx
+        # blocks for minutes before serving (stdio no longer attached). Rounds
+        # 1-2 with plain & bound in ~4s; every setsid round took 180s+.
+        # NO_UPDATE_CHECK skips serve's pre-listen update phone-home.
+        run: |
+          npx --yes serve site/.output/public -l tcp://127.0.0.1:3000 -L > /tmp/serve.log 2>&1 &
+          sleep 5
+          echo "--- serve.log ---"; cat /tmp/serve.log || true
+          curl -sS -o /dev/null -w "early curl http=%{http_code}\n" --max-time 10 http://127.0.0.1:3000/ || echo "early curl failed (may still be warming)"
         env:
-          PORT: 3000
+          NO_UPDATE_CHECK: "1"
 
       - name: Wait for server
-        run: npx wait-on http://localhost:3000 --timeout 60000
+        run: |
+          npx wait-on http://127.0.0.1:3000 --timeout 180000 || {
+            echo "--- wait-on failed; serve.log ---"; cat /tmp/serve.log || true
+            echo "--- listener check ---"; (ss -tlnp || netstat -tlnp) 2>/dev/null | grep 3000 || echo "no listener on 3000"
+            exit 1
+          }
 
       - name: Run axe accessibility tests
-        run: npx axe http://localhost:3000 --exit --chromedriver-path "${{ steps.chromedriver.outputs.path }}"
+        run: npx axe http://127.0.0.1:3000 --exit --chromedriver-path "${{ steps.chromedriver.outputs.path }}"
 
       - name: WCAG Compliance Summary
         if: success()
