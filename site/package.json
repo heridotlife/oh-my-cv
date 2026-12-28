@@ -9,7 +9,7 @@
     "postinstall": "nuxt prepare"
   },
   "devDependencies": {
-    "@iconify/json": "^2.2.565",
+    "@iconify/json": "^2.2.573",
     "@nuxt/devtools": "^3.4.3",
     "@nuxtjs/color-mode": "^4.1.0",
     "@nuxtjs/i18n": "^10.8.0",
@@ -30,10 +30,10 @@
     "@vite-pwa/nuxt": "^1.1.1",
     "@vueuse/core": "^15.0.0",
     "@vueuse/nuxt": "^15.0.0",
-    "@zag-js/color-picker": "^1.49.0",
-    "@zag-js/combobox": "^1.49.0",
-    "@zag-js/file-upload": "^1.49.0",
-    "@zag-js/vue": "^1.49.0",
+    "@zag-js/color-picker": "^1.49.5",
+    "@zag-js/combobox": "^1.49.5",
+    "@zag-js/file-upload": "^1.49.5",
+    "@zag-js/vue": "^1.49.5",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "eslint-plugin-vuejs-accessibility": "^2.6.3",
